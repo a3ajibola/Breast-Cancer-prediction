@@ -1,0 +1,23 @@
+\begin{abstract}
+\textbf{Background:} Nottingham grade guides breast cancer management but is a tissue-based,
+moderately reproducible judgement. How much of it routine variables carry, whether such models
+transport, and what they imply for Saudi patients is unknown.
+\textbf{Methods:} We harmonised \NGradedTotal{} grade-labelled invasive cancers from \NGradedCohorts{}
+open cohorts. Seven models, from a prevalence baseline to gradient boosting, were developed in
+METABRIC (\NMetabric{} patients) with nested cross-validation, compared with logistic regression by
+paired bootstrap, and validated, frozen, in five external cohorts and by leave-one-dataset-out. We
+report discrimination, calibration, decision curves, a leakage audit, an MRI-radiomics extension and
+re-weighting to published Saudi case-mix (TRIPOD+AI).
+\textbf{Results:} Internal macro-AUC was \IntAucMinR--\IntAucMaxR{} for every learned model; XGBoost
+minus logistic regression was \XgbDeltaInt{} (95\% CI \XgbDeltaIntLo{} to \XgbDeltaIntHi). External
+macro-AUCs were \FullMskMin--\FullMskMax{} (MSK-2018) and \FullDukeMin--\FullDukeMax{} (Duke).
+Calibration slopes stayed near one, but grade-3 calibration-in-the-large failed in opposite
+directions (intercepts \CalIntMskRaw{} and \CalIntDukeRaw) and was corrected by an intercept update.
+Leaky protocols inflated macro-AUC by up to \LeakMaxInfl. Adding 529 DCE-MRI radiomic features did
+not help ($\Delta$ \DukeFusDelta, \DukeFusDeltaLo{} to \DukeFusDeltaHi). Saudi case-mix raised
+each cohort's grade-3 share by \ShiftMin{} to \ShiftMax{} points, yet a METABRIC-developed model would
+predict \PredGThreeMet\% grade~3 against \SaudiGThreeA\% published.
+\textbf{Conclusions:} Routine variables carry moderate, transportable information about grade;
+logistic regression suffices and calibration must be updated locally. Western-developed models would
+over-predict high-grade disease in Saudi patients.
+\end{abstract}

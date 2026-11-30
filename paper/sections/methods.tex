@@ -1,0 +1,181 @@
+\section{Methods}\label{sec:methods}
+
+\subsection{Design, reporting and framework}
+This is a secondary analysis of de-identified, publicly released data. The prediction component is
+reported according to TRIPOD+AI~\citep{collins2024tripodai} and the descriptive component according
+to STROBE~\citep{vonelm2007strobe}; the full TRIPOD+AI checklist is in Supplementary
+Table~\ref{tab:tripod}. Figure~\ref{fig:framework} summarises the framework: open sources are
+harmonised to a common data model (lane A); the model is developed and validated (lane B); and the
+results are stress-tested by a leakage audit, a plausibility check, an imaging extension and a
+transport analysis (lane C). Feature sets, model ladder, metrics, expected directions of effect and
+raking targets were fixed in \texttt{configs/experiment.yaml} before the experiments were run (seed
+\Seed). Every table, figure and in-text number is produced by code from the results files; none is
+typed by hand.
+
+\begin{figure*}[t]\centering
+\resizebox{\linewidth}{!}{\input{figures/fig_framework.tex}}
+\caption{Study framework. \textbf{A}, open data are downloaded with checksums and mapped to one row
+per patient under four harmonisation rules; variables that encode grade are quarantined. \textbf{B},
+associations are described with scale-appropriate statistics; models are developed in METABRIC with
+nested cross-validation and validated, frozen, in five external cohorts and by leave-one-dataset-out.
+\textbf{C}, the results are audited for leakage and clinical plausibility, extended with MRI
+radiomics in the Duke cohort, and transported to published Saudi case-mix. E1--E10 are the
+experiment stages in the repository.}\label{fig:framework}
+\end{figure*}
+
+\subsection{Data sources}
+Tabular data were obtained without registration from the cBioPortal data
+hub~\citep{cerami2012cbio,gao2013cbio}, The Cancer Imaging Archive and the UCI Machine Learning
+Repository. A download script records SHA-256 checksums so that silent upstream changes are
+detectable. Cohorts and roles were:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \textbf{METABRIC} (UK/Canada; development)~\citep{curtis2012metabric,pereira2016metabric}:
+surgical cohort with Nottingham grade, tumour size (mm), positive-node count, receptors and inferred
+menopausal state.
+\item \textbf{MSK-2018} (USA; external, full feature set)~\citep{razavi2018msk}: patients sequenced
+at Memorial Sloan Kettering, enriched for advanced hormone-receptor-positive disease, with
+diagnosis-time grade, T and N category, receptors and menopausal status.
+\item \textbf{Duke-Breast-Cancer-MRI} (USA; external, full feature set; imaging
+extension)~\citep{saha2018duke}: 922 patients with invasive cancer imaged at Duke University
+Hospital (2000--2014), with Nottingham grade and its component scores, receptors, T and N category,
+menopausal status and 529 pre-computed DCE-MRI features (CC BY-NC 4.0; files obtained from a
+checksummed public mirror of the TCIA release).
+\item \textbf{MBCproject} (USA/Canada; external, core features)~\citep{mbcproject2022,jain2023mbcproject}:
+patient-partnered metastatic cohort with abstracted diagnosis-time records; age in five-year bands.
+\item \textbf{Sanger} (UK/Europe; external, core)~\citep{stephens2012sanger}: 100 primary tumours
+with grade and the three Nottingham component scores.
+\item \textbf{Broad} (Mexico and Vietnam; external, core)~\citep{banerji2012broad}: the only open
+grade-labelled cohort from low- and middle-income countries we identified.
+\item \textbf{BCCRC} (Canada; triple-negative; descriptive)~\citep{shah2012bccrc} and
+\textbf{TCGA-BRCA} (USA; descriptive, no structured grade)~\citep{tcga2012brca}.
+\item \textbf{Ljubljana} (Slovenia; sensitivity)~\citep{zwitter1988ljubljana}: \NLj{} patients with
+``degree of malignancy'' 1--3 and binned covariates.
+\end{itemize}
+No openly downloadable, grade-labelled patient-level cohort from Saudi Arabia or the Gulf was
+identified; Saudi relevance enters through published aggregates (Section~\ref{sec:transport}).
+
+\subsection{Harmonisation to a common data model}
+Each source was mapped to one row per patient: age (years), post-menopausal status, ER, PR and HER2
+status (positive/negative; equivocal or borderline treated as missing), histological type
+(no-special-type/ductal, lobular, mixed ductal--lobular, other special type), T category
+(T1 $\le$20\,mm, T2 21--50\,mm, $\ge$T3 including T4) and nodal status (any positive regional node,
+including micrometastasis, versus none; isolated tumour cells node-negative). Four rules corrected
+the errors described in the Introduction: (i) the outcome is invasive Nottingham or differentiation grade
+1--3, anything else missing; (ii) pure in-situ disease (DCIS, LCIS, METABRIC stage~0) and
+non-carcinomas are excluded and never relabelled; (iii) lobular carcinoma is never merged with ductal
+carcinoma; (iv) men are excluded. Where several sequenced samples existed per patient (MSK-2018) the
+diagnosis-time record was used once. Participant flow is in Supplementary Table~\ref{tab:flow}.
+
+\subsection{Outcome, predictors and feature sets}
+The primary outcome was three-class grade; the key secondary outcome was grade~3 versus 1--2. The
+\emph{full} feature set (age, menopausal status, ER, PR, HER2, histology, T category, N status) was
+used where available (METABRIC, MSK-2018, Duke); the \emph{core} set (age, ER, PR, HER2, histology)
+is shared by all external cohorts. The Nottingham Prognostic Index, the Nottingham component scores
+and stage were quarantined: they were never predictors and were used only in the leakage audit; a
+unit test fails the build if any enters a feature set.
+
+\subsection{Descriptive and associational statistics}
+Association measures were matched to measurement scale: Kendall's $\tau_b$ for grade against binary
+or ordinal variables; bias-corrected Cram\'er's $V$~\citep{bergsma2013cramer} for nominal
+histology; Spearman's $\rho$ with the Kruskal--Wallis $\varepsilon^2$ for age. All effects carry
+percentile-bootstrap 95\% confidence intervals (\Boot{} resamples) and $p$ values were adjusted across
+the \NTests{} tests with the Benjamini--Hochberg procedure~\citep{benjamini1995fdr}. Associations are
+interpreted as cross-sectional co-occurrence, not causation. Multivariable associations are summarised
+by a proportional-odds model fitted to complete cases in METABRIC with bootstrap intervals.
+
+\subsection{Model development}
+Seven models formed a ladder of increasing flexibility: a prevalence (majority-class) baseline,
+multinomial logistic regression (LR) with an $L_2$ penalty, proportional-odds logistic regression,
+$k$-nearest neighbours, random forest, XGBoost~\citep{chen2016xgboost} and
+LightGBM~\citep{ke2017lightgbm}. A tabular foundation model, TabPFN~\citep{hollmann2025tabpfn}, was
+pre-specified as an optional rung (status: \TabpfnStatus; see Limitations). Every learned
+step---chained-equation imputation~\citep{vanbuuren2011mice}, standardisation and the
+classifier---was wrapped in one pipeline and re-fitted inside each training fold. Hyper-parameters were
+tuned by grid search minimising log-loss in an inner \InnerFolds-fold cross-validation. Class
+imbalance was not corrected by resampling, because resampling distorts predicted
+probabilities~\citep{vandengoorbergh2022imbalance}; hard class assignments used the Bayes rule under
+equal misclassification costs, $\hat y=\arg\max_k p_k/\pi_k$, with $\pi_k$ the training-fold
+prevalence.
+
+\paragraph{Missing data} The primary analysis used single chained-equation imputation fitted within
+folds. As pre-specified sensitivity analyses we used (a) multiple imputation with $m=\MIm$ draws from
+the posterior predictive distribution, a separate model per imputed dataset and averaging of the
+predicted probabilities (``pooled predictions''), which is the recommended approach when missing
+values are expected at deployment~\citep{sisk2023imputation,hoogland2020missing}; and (b) a
+complete-case analysis. Both used the same nested resampling as the primary analysis.
+
+\paragraph{Sample size} The minimum sample size for developing the multinomial model was calculated
+with the Riley criteria~\citep{riley2020samplesize} applied to each pair of outcome categories as
+proposed for multinomial outcomes~\citep{pate2023multinomial}: global shrinkage $\ge$0.9 and a small
+optimism in apparent $R^2$ ($\delta$=0.05) for every pairwise sub-model with \SSParams{} predictor
+parameters, and estimation of each grade prevalence within $\pm$0.05. The anticipated pairwise
+Cox--Snell $R^2$ values were taken from out-of-fold LR predictions, which are free of optimism.
+
+\subsection{Validation}
+Internal validation used nested, \Repeats-times repeated, stratified \Folds-fold cross-validation in
+METABRIC; out-of-fold probabilities were averaged across repeats and patient-level bootstrap 95\% CIs
+(\Boot{} resamples) were computed on these averages. Each model was compared with LR by a paired
+bootstrap of the difference in macro-AUC on the same resamples. For external validation each model was
+re-tuned on all of METABRIC, frozen, and applied unchanged to MSK-2018 and Duke (full set) and to
+MSK-2018, Duke, MBCproject, Sanger and Broad (core set). Internal--external validation used
+leave-one-dataset-out (LODO) training across METABRIC, MSK-2018, Duke, MBCproject and Sanger with the
+core set~\citep{steyerberg2016validation}.
+
+\subsection{Performance measures}
+Discrimination was summarised by the macro-averaged one-versus-rest AUC and per-grade AUCs;
+classification by macro-F1, balanced accuracy and quadratic-weighted $\kappa$ (QWK); overall
+probabilistic accuracy by the multiclass Brier score. For grade~3 versus 1--2 we report AUC,
+calibration intercept (calibration-in-the-large) and slope, LOWESS calibration
+curves~\citep{vancalster2019calibration} and decision curves~\citep{vickers2006dca}. Multiclass
+calibration-in-the-large is summarised as observed versus mean predicted prevalence of every
+grade~\citep{vanhoorde2014multinomial}. In each external cohort an intercept-only update, cross-fitted
+over two folds, separated miscalibration caused by a different grade prevalence from miscalibration of
+the predictor effects~\citep{riley2024evalpart2}.
+
+\subsection{Leakage audit}
+Four shortcuts were quantified against the correct protocol on the same patients and
+models~\citep{kapoor2023leakage}: (a)~the Nottingham Prognostic Index, which contains grade, as a
+predictor; (b)~imputation and SMOTE~\citep{chawla2002smote} applied to the whole dataset before
+cross-validation; (c)~the Nottingham component scores as predictors (Sanger and Duke); and
+(d)~splitting by record instead of by patient when patients contribute several records (MSK-2018), the
+tabular analogue of tile-level splitting in histopathology~\citep{bussola2019slipping}.
+
+\subsection{Interpretability and clinical plausibility}
+For XGBoost we computed TreeSHAP values for the grade-3 output~\citep{lundberg2017shap,lundberg2020tree}.
+Before the analysis we specified the expected direction of association with grade~3 for seven
+features (ER$-$, PR$-$, HER2$+$, larger T, node-positive, younger age and non-lobular histology
+associated with higher grade). Agreement was recorded when the bootstrap interval of the Spearman
+correlation between a feature's value and its SHAP value excluded zero in the expected direction.
+
+\subsection{Imaging extension: DCE-MRI radiomics in Duke}
+Within the graded Duke patients we compared three $L_2$-penalised multinomial LR models by nested
+\Repeats$\times$\Folds-fold cross-validation: the clinical full set; 529 pre-computed DCE-MRI
+radiomic features~\citep{saha2018duke} (median-imputed and standardised in-fold); and their fusion.
+The penalty was tuned in an inner 3-fold loop. The added value of radiomics was the paired-bootstrap
+difference in macro-AUC versus the clinical model.
+
+\subsection{Transport to Saudi case-mix}\label{sec:transport}
+We re-weighted the METABRIC, MSK-2018 and Duke analysis sets by iterative proportional fitting
+(raking) to the published marginal distributions of Saudi hospital series and asked what grade
+distribution and model predictions the Saudi case-mix implies~\citep{steingrimsson2023transport}. The
+primary anchor was a series of Saudi nationals from King Fahd University Hospital,
+Dammam~\citep{kussaibi2021saudi} (ER, PR, HER2, histology; mixed tumours counted with ductal; share
+aged $\le$50 years assumed 50\% from the reported median of 51, varied from \AgeSensLo\% to
+\AgeSensHi\% in sensitivity analysis). A second anchor was a Riyadh tertiary-centre
+series~\citep{durrani2025healthcare} (ER, PR, HER2, histology, share aged $\le$50 years; receptor
+proportions recomputed from the published counts). All anchor values were transcribed from the
+published tables, with the table and page recorded in \texttt{configs/anchors.yaml}. For each anchor and cohort we report the
+re-weighted grade distribution with a bootstrap 95\% CI (patients resampled and re-raked
+\TransportBoot{} times), the effective sample size (ESS) of the weights, the weighted mean predicted
+grade probabilities, and weighted discrimination. Published Saudi grade-3 proportions from all
+series reporting them were pooled with a DerSimonian--Laird random-effects model on the logit scale.
+This analysis shows how far measured case-mix differences explain grade differences; it cannot
+reproduce local grading practice or unmeasured differences.
+
+\subsection{Software, reproducibility and ethics}
+Analyses used Python 3.13 with scikit-learn 1.9.1, imbalanced-learn 0.14.2, XGBoost 3.4.1, LightGBM
+4.7.0, SHAP 0.54.1 and statsmodels 0.15.0 (versions pinned in the repository). One command
+(\texttt{make all}) downloads and checksums the data, runs the unit tests that guard the
+harmonisation and leakage rules, executes stages E1--E10 and regenerates every table, figure and
+in-text number. The data are de-identified and publicly released under open terms; no new data were
+collected, and no ethics approval or consent was required for this secondary analysis.

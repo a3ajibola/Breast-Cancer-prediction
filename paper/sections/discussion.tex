@@ -1,0 +1,91 @@
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Principal findings}
+Using only open data, routinely recorded clinicopathological variables carried moderate and
+transportable information about Nottingham grade: macro-AUCs of \IntAucMinR--\IntAucMaxR{}
+internally and \ExtAucMin--\ExtAucMax{} externally, with grade~3 the most and grade~2 the least
+predictable class. Hormone-receptor status dominated both the univariable associations and the model
+explanations, and tumour size, nodal status, HER2 and lobular histology contributed in clinically
+expected directions. Model flexibility did not help: in paired comparisons no flexible learner
+improved on multinomial logistic regression internally, and only isolated external comparisons
+differed in either direction, in line with systematic comparisons of clinical prediction
+models~\citep{christodoulou2019lr} and with the small number of mostly binary predictors available.
+Discrimination and predictor effects transported across countries, eras and a cohort recruited from
+MRI rather than genomics (calibration slopes close to one), but calibration-in-the-large did not:
+the same frozen model under-predicted grade~3 in MSK-2018 and over-predicted it in Duke, because
+the baseline frequency of grade~3 differs between sources far more than their predictors do. Any use
+outside the development population therefore needs, at minimum, a local intercept update, which
+fully corrected the miscalibration in both external cohorts.
+
+\subsection{What the leakage audit and the imaging extension add}
+Each common analytic shortcut inflated apparent
+discrimination, by up to \LeakMaxInfl{} in macro-AUC---more than the whole distance between a useless
+and the best honest model. Component scores and the Nottingham Prognostic Index produce near-perfect
+``prediction'' because they are grade; preprocessing before the split produces smaller but still
+material gains. This is a practical warning for the grade-prediction literature, where public datasets
+routinely ship these columns~\citep{kapoor2023leakage,rosenblatt2024leakage}. The Duke extension was
+equally sobering: 529 DCE-MRI radiomic features did not improve on the routine record, and adding
+them to it lowered cross-validated discrimination (paired $\Delta$ \DukeFusDelta, \DukeFusDeltaLo{}
+to \DukeFusDeltaHi). With \NDukeRad{} graded patients and hundreds of correlated features, the
+penalised model could not extract signal beyond what receptor status, size and nodes already supply.
+Reported radiomics AUCs for grade in single-centre studies~\citep{wang2022duke,wang2026dcemrigrade}
+should be read against a clinical baseline of this kind, evaluated in the same patients.
+
+\subsection{What this means for Saudi Arabia}
+Re-weighting to Saudi case-mix moved the grade-3 share of every source cohort upwards by
+\ShiftMin{} to \ShiftMax{} percentage points: the Saudi profile---fewer receptor-positive and more
+HER2-positive tumours---is, by itself, associated with more high-grade disease. The level reached,
+however, depended on the source cohort (\RwGThreeKMin--\RwGThreeKMax\% for the Dammam anchor), because
+the observed grade-3 share already differed between the Western cohorts
+(\ObsGThreeMin--\ObsGThreeMax\%). Published Saudi series report less grade~3 than the METABRIC- and
+MSK-based projections (\SaudiGThreeA\% in Dammam; \SaudiGThreeB\% in Riyadh; pooled \PoolGThree\%
+across \PoolK{} series), and a METABRIC-developed model would predict on average \PredGThreeMet\%
+grade~3 in Dammam-like patients, about \OverPredPP{} percentage points too many. Grading practice
+(grade~2 is the least reproducible category~\citep{boiesen2000grading,vandooijeweert2020variation}),
+referral and era effects in hospital series, and genuine differences in tumour biology could all
+contribute, and aggregate data cannot separate them. Two practical conclusions follow. First, a
+Western grade model should not be applied to Saudi patients without local recalibration of its
+intercept, which requires only the local grade distribution. Second, the most valuable next step is a
+de-identified, grade-labelled Saudi cohort released under open terms; the code here accepts one as an
+additional harmonisation function and would immediately provide its external validation and
+recalibration.
+
+\subsection{Strengths and limitations}
+The strengths are full reproducibility from public data with recorded checksums, a pre-specified
+analysis, five external cohorts from three continents (one recruited through imaging rather than
+genomics), paired model comparisons, and explicit quantification of leakage. The limitations are
+substantial. Grade was assigned by different pathologists in different eras under slightly different
+conventions, and the Ljubljana ``degree of malignancy'' predates the Elston--Ellis modification;
+inter-observer variability~\citep{boiesen2000grading,longacre2006interobserver} caps the attainable
+discrimination. Several cohorts were assembled for genomic studies or enriched for advanced disease
+and are not population-based. Tumour size was harmonised to T category, and T and N were unavailable
+in three external cohorts. The Riley criteria were \SSMet: the grade~1 versus grade~2 sub-model, whose
+anticipated $R^2$ is very small, would require \SSRequired{} patients for the conventional shrinkage
+target, against \SSAvailable{} available. Penalised estimation, internal calibration slopes close to
+one and the stable external slopes suggest that overfitting was limited in practice, but estimates
+for the grade~1/2 boundary should be read with this in mind. The Saudi analysis rests on published
+marginal distributions rather than patient data; the Dammam series does not report the share aged
+$\le$50 years (results were insensitive to the assumed value); the Riyadh series comes from a
+tertiary referral centre with many stage~IV patients and includes about 10\% non-Saudi patients; and
+the Madinah series reports grade for ductal carcinoma only. Published series also differ from one
+another in era, region and referral pattern, and their pooled grade-3 share is correspondingly
+heterogeneous. \TabpfnLimitation{}The image-level arm (Saudi KAU-BCMD mammograms~\citep{alsolami2021kau}, Egyptian CDD-CESM and BUSI
+collections~\citep{khaled2022cddcesm,aldhabyani2020busi}) was not run for the same reason.
+
+\subsection{Implications and next steps}
+For research, a routine-variable model of this kind is the minimum baseline that image-based grade
+predictors should beat in the same patients, under patient-level splitting and with the leakage
+columns removed. For practice, such a model is not a substitute for histological grading; its
+plausible uses are imputing missing grade in registry or trial data with calibrated uncertainty, and
+flagging records whose assigned grade is improbable given the rest of the record for review. Any such
+use requires local recalibration. The repository makes it straightforward to add a Saudi or Gulf
+cohort, the TabPFN rung and the image-level arm as soon as the data become accessible.
+
+\section{Conclusions}
+Routine clinicopathological variables predict breast cancer grade moderately and consistently across
+open cohorts from several countries. Logistic regression is sufficient, MRI radiomics added nothing in
+the cohort where they could be tested, external calibration needs a local intercept update, and leaky
+protocols can manufacture apparently excellent models. For Saudi Arabia, case-mix alone implies more
+high-grade disease than in Western cohorts, yet Western-trained models would over-predict grade~3
+relative to published Saudi series, which makes an openly shared, grade-labelled Saudi cohort the
+highest-value next contribution.

@@ -1,0 +1,78 @@
+\section{Introduction}\label{sec:intro}
+
+\paragraph{Grade matters, but it is assigned late and inconsistently}
+Nottingham (Elston--Ellis) histological grade combines tubule formation, nuclear pleomorphism and
+mitotic count into a three-level score that remains one of the strongest independent prognostic
+factors in invasive breast cancer~\citep{elston1991grade,rakha2008nhg,rakha2010grade}. It is,
+however, a tissue-based judgement made after biopsy or excision, and it is only moderately
+reproducible: agreement between departments and pathologists is typically in the $\kappa$ range
+0.5--0.7~\citep{boiesen2000grading,longacre2006interobserver}, grading proportions vary
+significantly between and within laboratories in national data~\citep{vandooijeweert2020variation},
+and the intermediate grade~2, which accounts for a large share of tumours, is prognostically
+heterogeneous~\citep{sotiriou2006ggi,vandooijeweert2022grading}. These facts motivate a simple but
+rarely answered question: \emph{how much of a tumour's grade is already carried by the routinely
+recorded clinicopathological variables}---age, menopausal status, ER, PR and HER2 status,
+histological type, tumour size and nodal status? A credible answer would serve as a baseline against
+which image-based grade predictors are judged, as a tool for imputing grade where registry records
+lack it, and as a quality-assurance signal when an assigned grade is improbable given the rest of the
+record.
+
+\paragraph{Computational grading has moved to images without a tabular baseline}
+Recent work predicts grade from whole-slide images with deep learning and pathology foundation
+models~\citep{wang2022deepgrade,kim2025grade,chen2024uni} and from dynamic contrast-enhanced MRI
+radiomics~\citep{wang2022duke,wang2026dcemrigrade}. We found no study that quantified, on open
+multi-cohort data, how well the routine clinicopathological record alone predicts three-level grade,
+how such a model behaves outside its development population, or how much of the reported performance
+in this area could be produced by analytic leakage. Leakage---information about the outcome reaching
+the model through predictors that encode it, through preprocessing fitted before data splitting, or
+through repeated records of the same patient---is a recognised cause of irreproducible machine-learning
+results in medicine~\citep{kapoor2023leakage,varoquaux2022failures,rosenblatt2024leakage}. Grade is
+unusually exposed to it, because widely shared datasets carry composite indices (the Nottingham
+Prognostic Index) and component scores that contain grade by construction. Separately, systematic
+reviews show that flexible learners seldom outperform regression for clinical
+prediction~\citep{christodoulou2019lr}, that calibration is the most frequently neglected property
+of prediction models~\citep{vancalster2019calibration}, and that external validation and reporting
+should follow TRIPOD+AI~\citep{collins2024tripodai,collins2024evalpart1,riley2024evalpart2}.
+
+\paragraph{The Saudi and Gulf context, and the problem of transport}
+Breast cancer is the most common cancer among Saudi women; its age-standardised incidence in Saudi
+females rose from 11.8 to 29.7 per 100{,}000 between 2001 and 2017, when it accounted for 30.9\% of
+female cancers, with a median age at diagnosis of about 51 years~\citep{basudan2022registry}.
+Patients in Arab countries present younger and more often with hormone-receptor-negative and
+HER2-positive disease than patients in Western screening
+cohorts~\citep{najjar2010arab,chouchane2013arab,elkum2007young,altamimi2010saudi,kussaibi2021saudi}.
+Yet no grade-labelled patient-level dataset from the region is openly available, and local analyses
+are typically based on single-centre hospital records that cannot be shared or independently
+checked~\citep{kussaibi2021saudi,durrani2025healthcare}. A model developed elsewhere can only be used in a new population if it
+\emph{transports}: case-mix differences can change both its discrimination and, above all, its
+calibration~\citep{debray2015framework,steingrimsson2023transport,riley2016bigdata}. Whether Western
+grade models transport to Saudi case-mix is therefore an open and practically important question
+that can be approached, without patient data, by re-weighting open cohorts to published Saudi
+aggregates.
+
+\paragraph{Design principles}
+Clinicopathological analyses of grade are prone to avoidable errors: correlation coefficients
+computed on arbitrary codes of nominal categories, causal readings of cross-sectional associations,
+in-situ carcinoma counted as invasive disease, lobular carcinoma merged with ductal carcinoma, and
+validation designs in which imputation, resampling or repeated records let information cross from
+test to training data~\citep{kapoor2023leakage,varoquaux2022failures}. We therefore fixed the
+harmonisation rules, feature sets, models, metrics and expected directions of effect before running
+the experiments, and used only openly downloadable cohorts, so that every number in this paper can be
+regenerated by a reviewer.
+
+\paragraph{Contributions}
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item An open, checksummed, harmonised common data model of \NGradedTotal{} grade-labelled invasive
+breast cancers from \NGradedCohorts{} cohorts in three continents, with explicit rules that prevent the
+in-situ, histology and duplication errors described above (Figure~\ref{fig:framework}).
+\item A TRIPOD+AI-compliant model ladder from a prevalence baseline to gradient boosting, with nested
+cross-validation, multiple imputation, paired comparisons against logistic regression, external
+validation in two full-feature and three core-feature cohorts, leave-one-dataset-out validation,
+calibration, model updating and decision curves.
+\item A leakage audit that quantifies, on the same data and models, how much four common shortcuts
+inflate apparent discrimination.
+\item An imaging extension in the Duke breast MRI cohort that asks whether 529 DCE-MRI radiomic
+features add to the routine clinical record.
+\item A case-mix transport analysis that re-weights open cohorts to published Saudi hospital series
+and shows what Western-developed grade models would imply for Saudi patients.
+\end{enumerate}
